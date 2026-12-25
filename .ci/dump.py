@@ -15,6 +15,9 @@ def answer(t=90):
         b += d
     return b.decode(errors="replace")
 answer(20); time.sleep(float(secs))
-for c in ("info status", "info registers", "screendump " + ppm, f"pmemsave 0 {size} {mem}"):
-    s.sendall(c.encode() + b"\n"); a = answer(); print(c, "=>", a[-1500:] if c.startswith("info") else "done")
+import re
+# the path must be quoted: the monitor reads a bare "/" after a number as a division
+for c in ("info status", "info registers", "screendump " + ppm, f'pmemsave 0 {size} "{mem}"'):
+    s.sendall(c.encode() + b"\n"); a = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", answer()).replace("\r", "")
+    print("##", c); print("\n".join(l for l in a.split("\n")[1:] if not re.match(r"s\d\d=", l))[-700:])
 s.sendall(b"quit\n")
