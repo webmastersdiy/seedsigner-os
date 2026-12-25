@@ -17,13 +17,14 @@ concurrency:
 
 jobs:
   boot:
-    name: boot ${{ matrix.board }}
+    name: boot ${{ matrix.board }} (${{ matrix.try }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         board: [pi0, pi2]
+        try: [1, 2, 3]   # the emulated graphics chip link crashes at random, so one run is not enough
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,6 +39,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: boot-${{ matrix.board }}
+          name: boot-${{ matrix.board }}-${{ matrix.try }}
           path: out/
           retention-days: 14
