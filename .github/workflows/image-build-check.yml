@@ -1,0 +1,70 @@
+# Helper for this fork only, not part of the proposed change.
+# Builds release images with the project's own container, script and app tag:
+# pi0 without the change (should reproduce the published 0.8.8 image) and every board with it.
+name: Image build check
+
+on:
+  push:
+    branches:
+      - "ci/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-build-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.variant }} ${{ matrix.board }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { variant: before, board: pi0, commit: e53b517639d04141d18745c8b537d79ea33cb2d1 }
+          - { variant: after, board: pi0, commit: cc08301d8b533492a2dfb1d091a34c5316553e8a }
+          - { variant: after, board: pi02w, commit: cc08301d8b533492a2dfb1d091a34c5316553e8a }
+          - { variant: after, board: pi2, commit: cc08301d8b533492a2dfb1d091a34c5316553e8a }
+          - { variant: after, board: pi4, commit: cc08301d8b533492a2dfb1d091a34c5316553e8a }
+    env:
+      APP_TAG: "0.8.8"
+      BOARD: ${{ matrix.board }}
+    steps:
+      - name: Check out the OS sources at the commit under test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.commit }}
+          submodules: true
+          persist-credentials: false
+
+      - name: Build the container
+        run: docker build --quiet -t seedsigner-os-build .
+
+      - name: Build the image
+        run: |
+          mkdir -p images buildroot_dl
+          docker run --name imgbuild \
+            -v "$PWD/opt:/opt" \
+            -v "$PWD/images:/images" \
+            -v "$PWD/buildroot_dl:/buildroot_dl" \
+            seedsigner-os-build "--$BOARD" "--app-branch=$APP_TAG"
+
+      - name: Collect the image, its checksum and the final kernel settings
+        run: |
+          mkdir -p out
+          docker cp imgbuild:/output/build/linux-custom/.config out/kernel.config
+          sudo cp images/*.img out/
+          sudo chown -R "$USER" out
+          (cd out && sha256sum * | tee SHA256SUMS && ls -l)
+          df -h /
+
+      - name: Keep the results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.variant }}-${{ matrix.board }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 30
