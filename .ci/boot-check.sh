@@ -4,8 +4,8 @@ set -euo pipefail
 export MTOOLS_SKIP_CHECK=1
 board=$1; secs=$(cat .ci/seconds); run=$(cat .ci/build-run)
 case "$board" in
-  # the emulator lacks what the pi0 framebuffer driver needs, so it is skipped for both images
-  pi0) machine=raspi0;  dtb=bcm2708-rpi-zero.dtb; mem=0x1c000000; extra=initcall_blacklist=bcm2708_fb_init; sha=f5fb575c991fa5a2540615fb732846369e46171ff33dcb439d0ef00a47f8baea ;;
+  # the emulated Pi Zero has no power controller bridge and that driver crashes on it, so it is skipped for both images
+  pi0) machine=raspi0;  dtb=bcm2708-rpi-zero.dtb; mem=0x1c000000; extra=initcall_blacklist=bcm2835_power_driver_init; sha=f5fb575c991fa5a2540615fb732846369e46171ff33dcb439d0ef00a47f8baea ;;
   pi2) machine=raspi2b; dtb=bcm2709-rpi-2-b.dtb;  mem=0x3c000000; sha=8fc49e1b2b5bf24673db58edc6fd510029747694d95038a78daddff13c520fe5 ;;
 esac
 mkdir -p out work
