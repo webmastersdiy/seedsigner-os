@@ -2,13 +2,12 @@
 import re, sys
 m = open(sys.argv[1], "rb").read()
 print("== kernel messages")
-# the real log has a number after "CPU 0x"; the kernel's message templates have "%x" there
-hits = [x.start() for x in re.finditer(rb"Booting Linux on physical CPU 0x[0-9a-f]+(?![%x])", m)]
-hits = [p for p in hits if b"Linux version " in m[p:p + 400]]
+# anchor on a line whose text only exists once the kernel has really started ("CPU: %s [%08x]" in the template)
+hits = [x.start() for x in re.finditer(rb"CPU: ARMv[^\x00%]{0,60}\] revision \d+ \(ARMv", m)]
 if not hits: print("(none found: the kernel did not start)")
 else:
-    p = hits[0]
-    for t in re.findall(rb"[\x20-\x7e\t]{4,}", m[p:p + 131072]): print(t.decode())
+    p = max(0, hits[0] - 700); w = m[p:p + 131072]; i = max(w.find(b"Booting Linux on physical CPU"), 0)
+    for t in re.findall(rb"[\x20-\x7e\t]{4,}", w[i:]): print(t.decode())
 print("== text console")
 seen = set()
 for x in re.finditer(rb"(?:[\x20-\x7e][\x07\x0f\x02]){300,}", m):
