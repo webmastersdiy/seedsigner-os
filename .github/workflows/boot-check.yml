@@ -1,0 +1,43 @@
+# Helper for this fork only, not part of the proposed change.
+# Starts the published image and the newly built one in an emulated Raspberry Pi and saves what they report.
+name: Boot check
+
+on:
+  push:
+    branches:
+      - boot-check
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: boot-check
+  cancel-in-progress: true
+
+jobs:
+  boot:
+    name: boot ${{ matrix.board }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [pi0, pi2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the emulator
+        run: sudo apt-get update -qq && sudo apt-get install -yqq --no-install-recommends qemu-system-arm mtools > /dev/null && qemu-system-arm --version
+      - name: Boot the images
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BOARD: ${{ matrix.board }}
+        run: bash .ci/boot-check.sh "$BOARD"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: boot-${{ matrix.board }}
+          path: out/
+          retention-days: 14
