@@ -18,6 +18,10 @@ case "$variant" in *steps*) extra="initcall_debug initramfs_async=0 log_buf_len=
 off=$(( $(partx -go START --nr 1 work/pi0.img) * 512 ))
 mcopy -n -i "work/pi0.img@@$off" ::zImage ::bcm2708-rpi-zero.dtb work/
 python3 .ci/mkcpio.py work/timer.cpio .ci/timer   # exactly what the test cards get
+if [[ $variant == *brokentimer* ]]; then   # the app has to come up as usual even if the timer cannot read the counter
+  cp -r .ci/timer work/broken && sed -i 's/^    fd = os.open("\/dev\/mem".*/    raise OSError("made to fail")/' work/broken/opt/src/seedsigner/start_timer.py
+  grep -c 'made to fail' work/broken/opt/src/seedsigner/start_timer.py && python3 .ci/mkcpio.py work/timer.cpio work/broken
+fi
 python3 .ci/mkcpio.py work/emulator.cpio "${parts[@]}"
 cat work/timer.cpio work/emulator.cpio > work/overlay.cpio
 start() {

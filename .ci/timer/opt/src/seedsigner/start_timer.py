@@ -50,6 +50,13 @@ def on_wait():
     if _shown:
         return
     _shown = True
+    try:
+        _show()
+    except Exception as e:   # whatever goes wrong with the timer must not get in the way of the app
+        print("start timer:", repr(e))
+
+
+def _show():
     home, work = since_power_on(), time.process_time()
     try:
         import emulator_report as report   # only there in the emulator

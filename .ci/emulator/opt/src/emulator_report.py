@@ -43,11 +43,16 @@ def send(**values):
 
 
 def _watchdog():
-    time.sleep(120)
+    time.sleep(60)
     if not sent:
         stacks = "\n".join(f"{i} {f.f_code.co_filename}:{f.f_lineno} {f.f_code.co_name}" for i, top in sys._current_frames().items()
                            for f in _chain(top))
-        _serial("TIMER-STUCK\n" + stacks + "\n" + open("/tmp/app.log").read()[-6000:] + "\nTIMER-END\n")
+        _serial("TIMER-STUCK\n" + stacks + "\n" + open("/tmp/app.log").read()[-6000:] + "\nFRAME " + _frame() + "\nTIMER-END\n")
+
+
+def _frame():
+    import base64, zlib
+    return base64.b64encode(zlib.compress(bytes(last_frame))).decode()
 
 
 def _chain(f):
