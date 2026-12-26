@@ -3,7 +3,7 @@
 # The emulator's clock counts instructions (2 ns each), so the result does not depend on how busy this machine is.
 set -euo pipefail
 export MTOOLS_SKIP_CHECK=1
-variant=$1; run=$(cat .ci/build-run); extra=""; parts=(.ci/timer .ci/emulator)
+variant=$1; run=$(cat .ci/build-run); extra=""; parts=(.ci/emulator)
 mkdir -p work out
 case "$variant" in
   published*)
@@ -17,7 +17,9 @@ case "$variant" in *nonumpy*) parts+=(.ci/nonumpy);; esac
 case "$variant" in *steps*) extra="initcall_debug initramfs_async=0 log_buf_len=4M";; esac
 off=$(( $(partx -go START --nr 1 work/pi0.img) * 512 ))
 mcopy -n -i "work/pi0.img@@$off" ::zImage ::bcm2708-rpi-zero.dtb work/
-python3 .ci/mkcpio.py work/overlay.cpio "${parts[@]}"
+python3 .ci/mkcpio.py work/timer.cpio .ci/timer   # exactly what the test cards get
+python3 .ci/mkcpio.py work/emulator.cpio "${parts[@]}"
+cat work/timer.cpio work/emulator.cpio > work/overlay.cpio
 start() {
   local out="out/$variant-$1.txt" q n
   # default_quality: an emulator has too little randomness of its own, and the app would wait for it for a long time
