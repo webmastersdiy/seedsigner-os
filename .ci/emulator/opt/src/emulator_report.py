@@ -38,7 +38,7 @@ def send(**values):
     values.update(at_home=home, imports=imports, frames=frames, python_started=int(stat[19]) / 100,
                   modules=sorted(sys.modules), libraries=sorted({l.split()[-1] for l in open("/proc/self/maps") if ".so" in l}),
                   memory=open("/proc/meminfo").read().split("\n")[:3], kernel=_kernel_messages(),
-                  frame=base64.b64encode(zlib.compress(bytes(last_frame))).decode(), log=open("/tmp/app.log").read()[-6000:])
+                  frame=base64.b64encode(zlib.compress(bytes(last_frame))).decode(), log=open("/tmp/app.log").read())
     _serial("TIMER " + json.dumps(values) + "\nTIMER-END\n")
 
 

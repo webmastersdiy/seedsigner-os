@@ -12,6 +12,7 @@ case "$variant" in
   *)
     gh run download "$run" -R "$GITHUB_REPOSITORY" -n after-pi0 -D work/after && mv work/after/*.img work/pi0.img ;;
 esac
+case "$variant" in *imports*) parts+=(.ci/imports);; esac
 case "$variant" in *nonumpy*) parts+=(.ci/nonumpy);; esac
 case "$variant" in *steps*) extra="initcall_debug initramfs_async=0 log_buf_len=4M";; esac
 off=$(( $(partx -go START --nr 1 work/pi0.img) * 512 ))
@@ -19,9 +20,10 @@ mcopy -n -i "work/pi0.img@@$off" ::zImage ::bcm2708-rpi-zero.dtb work/
 python3 .ci/mkcpio.py work/overlay.cpio "${parts[@]}"
 start() {
   local out="out/$variant-$1.txt" q n
+  # default_quality: an emulator has too little randomness of its own, and the app would wait for it for a long time
   # left out for every variant: the power controller and the link to the graphics chip, which the emulator doesn't have
   timeout -k 5 560 qemu-system-arm -M raspi0 -kernel work/zImage -dtb work/bcm2708-rpi-zero.dtb -initrd work/overlay.cpio \
-    -append "spidev.bufsiz=131072 initcall_blacklist=bcm2835_power_driver_init,vchiq_driver_init $extra" \
+    -append "spidev.bufsiz=131072 initcall_blacklist=bcm2835_power_driver_init,vchiq_driver_init rng_core.default_quality=1000 $extra" \
     -icount shift=1,align=off,sleep=off -seed "$1" -display none -monitor none -serial "file:$out" -no-reboot > "$out.qemu" 2>&1 &
   q=$!
   for n in $(seq 1 275); do
